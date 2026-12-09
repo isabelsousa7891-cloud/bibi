@@ -103,6 +103,15 @@
       box-shadow: 0 0 10px var(--neon-glow);
     }
 
+    .room-info {
+      font-size: 0.8rem;
+      color: var(--neon-dim);
+      background-color: #050905;
+      border: 1px dashed var(--neon-dim);
+      padding: 10px 12px;
+      border-radius: 4px;
+    }
+
     button {
       background-color: transparent;
       color: var(--neon-green);
@@ -155,7 +164,6 @@
       gap: 12px;
     }
 
-    /* Scrollbar Gamer */
     #messages-box::-webkit-scrollbar {
       width: 6px;
     }
@@ -234,7 +242,6 @@
       flex: 1;
     }
 
-    /* AVISOS NA TELA */
     #alert-banner {
       display: none;
       padding: 10px 15px;
@@ -258,30 +265,29 @@
 
   <div class="container">
     <header>
-      <h1>&gt;_ NEXUS_CHAT // E2E</h1>
+      <h1>&gt;_ NEXUS_CHAT // SALA: JOGO</h1>
       <span class="status-badge" id="sync-status">OFFLINE</span>
     </header>
 
     <div id="alert-banner"></div>
 
     <!-- 1. TELA DE LOGIN -->
-    <div id="login-screen">
+    <form id="login-screen" onsubmit="entrarNaSala(event)">
       <div class="input-group">
         <label for="nickname">Apelido do Jogador (Nick)</label>
-        <input type="text" id="nickname" placeholder="Ex: CyberNinja99" maxlength="20" autocomplete="off">
+        <input type="text" id="nickname" placeholder="Escolha seu nick (Ex: CyberNinja99)" maxlength="20" autocomplete="off">
       </div>
-      <div class="input-group">
-        <label for="room-key">Senha / Chave Secreta da Sala</label>
-        <input type="password" id="room-key" placeholder="Digite a chave compartilhada...">
+      <div class="room-info">
+        SALA ATIVA: <strong style="color: var(--neon-green);">JOGO</strong> • Chave de criptografia definida automaticamente pelo sistema.
       </div>
-      <button onclick="entrarNaSala()">[ CONECTAR AO TERMINAL ]</button>
-    </div>
+      <button type="submit">[ CONECTAR AO TERMINAL ]</button>
+    </form>
 
     <!-- 2. TELA DE CHAT -->
     <div id="chat-screen">
       <div class="chat-topbar">
         <span>JOGADOR: <strong id="display-nick" style="color: var(--neon-green);"></strong></span>
-        <button class="btn-sair" onclick="sairDaSala()">DESCONECTAR</button>
+        <button type="button" class="btn-sair" onclick="sairDaSala()">DESCONECTAR</button>
       </div>
 
       <div id="messages-box"></div>
@@ -299,12 +305,14 @@
     // =========================================================================
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwm4isYBgxxVvufZaqsXwN_wi1cR_T-f2NPPoGKQP4-zeAfzFiCM_2dUa841YwGu-cF/exec";
 
-    let jogadorAtual = "bibi";
-    let chaveSala = "bibi";
+    // SENHA / CHAVE SECRETA FIXA DA SALA
+    const CHAVE_SALA = "jogo";
+
+    let jogadorAtual = "";
     let intervaloAtualizacao = null;
     let totalMensagensRenderizadas = -1;
+    let avisoTimer = null;
 
-    // 3. LISTA DE PALAVRAS OFENSIVAS / XINGAMENTOS (FILTRO PT-BR)
     const PALAVRAS_PROIBIDAS = [
       "porra", "caralho", "puta", "puto", "merda", "bosta", "fdp",
       "filho da puta", "arrombado", "arrombada", "cuzao", "cuzão",
@@ -318,13 +326,18 @@
       banner.textContent = texto;
       banner.className = tipo === "error" ? "alert-error" : "alert-info";
       banner.style.display = "block";
-      setTimeout(() => {
+      clearTimeout(avisoTimer);
+      avisoTimer = setTimeout(() => {
         banner.style.display = "none";
       }, 4000);
     }
 
-    // 5. CRIPTOGRAFIA XOR + BASE64 COM SUPORTE A UTF-8/ACENTOS
-    function criptografar(texto, chave) {
+    function urlConfigurada() {
+      return SCRIPT_URL.trim().startsWith("https://script.google.com/macros/s/") &&
+             !SCRIPT_URL.includes("COLE AQUI");
+    }
+
+    function criptografar(texto, chave = CHAVE_SALA) {
       const bytesTexto = new TextEncoder().encode(texto);
       const bytesChave = new TextEncoder().encode(chave);
       const resultado = new Uint8Array(bytesTexto.length);
@@ -340,7 +353,7 @@
       return btoa(binString);
     }
 
-    function descriptografar(base64Str, chave) {
+    function descriptografar(base64Str, chave = CHAVE_SALA) {
       try {
         const binString = atob(base64Str);
         const bytesCifrados = new Uint8Array(binString.length);
@@ -357,42 +370,40 @@
 
         return new TextDecoder("utf-8", { fatal: true }).decode(bytesOriginais);
       } catch (e) {
-        return null; // Retorna null se a senha da sala for diferente
+        return null;
       }
     }
 
-    // CONTROLE DE SESSÃO / LOGIN
-    function entrarNaSala() {
-      const nick = document.getElementById("nickname").value.trim();
-      const chave = document.getElementById("room-key").value.trim();
+    function entrarNaSala(event) {
+      if (event) event.preventDefault();
 
-      if (!nick || !chave) {
-        mostrarAviso("Preencha o apelido e a senha secreta da sala!", "error");
+      const nick = document.getElementById("nickname").value.trim();
+
+      if (!nick) {
+        mostrarAviso("Escolha um apelido para entrar na sala!", "error");
         return;
       }
 
-      if (SCRIPT_URL.includes("COLE AQUI")) {
-        mostrarAviso("ERRO: Configure a SCRIPT_URL no código HTML primeiro!", "error");
+      if (!urlConfigurada()) {
+        mostrarAviso("ERRO: Cole a URL válida do Apps Script (terminada em /exec) em SCRIPT_URL!", "error");
         return;
       }
 
       jogadorAtual = nick;
-      chaveSala = chave;
 
       document.getElementById("display-nick").textContent = jogadorAtual;
       document.getElementById("login-screen").style.display = "none";
       document.getElementById("chat-screen").style.display = "flex";
       document.getElementById("sync-status").textContent = "CONECTADO";
 
+      clearInterval(intervaloAtualizacao);
       carregarMensagens();
-      // 2. ATUALIZAÇÃO AUTOMÁTICA A CADA 4 SEGUNDOS
       intervaloAtualizacao = setInterval(carregarMensagens, 4000);
     }
 
     function sairDaSala() {
       clearInterval(intervaloAtualizacao);
       jogadorAtual = "";
-      chaveSala = "";
       totalMensagensRenderizadas = -1;
       document.getElementById("messages-box").innerHTML = "";
       document.getElementById("chat-screen").style.display = "none";
@@ -400,7 +411,6 @@
       document.getElementById("sync-status").textContent = "OFFLINE";
     }
 
-    // VERIFICADOR DE PALAVRAS OFENSIVAS
     function contemOfensa(texto) {
       const textoNormalizado = texto
         .toLowerCase()
@@ -408,4 +418,132 @@
         .replace(/[\u0300-\u036f]/g, "");
 
       return PALAVRAS_PROIBIDAS.some(palavra => {
-        const palavraNorm = palavra.normalize("NFD").replace(/[\u0300-\u0
+        const palavraNorm = palavra.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const regex = new RegExp(`\\b${palavraNorm}\\b`, "i");
+        return regex.test(textoNormalizado);
+      });
+    }
+
+    async function enviarMensagem(event) {
+      event.preventDefault();
+      const input = document.getElementById("msg-input");
+      const texto = input.value.trim();
+
+      if (!texto) return;
+
+      if (contemOfensa(texto)) {
+        mostrarAviso("BLOQUEADO: Sua mensagem contém palavras ofensivas proibidas!", "error");
+        return;
+      }
+
+      input.value = "";
+      input.disabled = true;
+
+      const payload = {
+        usuarioCripto: criptografar(jogadorAtual, CHAVE_SALA),
+        mensagemCripto: criptografar(texto, CHAVE_SALA)
+      };
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        await carregarMensagens();
+      } catch (erro) {
+        mostrarAviso("Falha ao enviar mensagem para o servidor.", "error");
+      } finally {
+        input.disabled = false;
+        input.focus();
+      }
+    }
+
+    async function carregarMensagens() {
+      try {
+        const resposta = await fetch(SCRIPT_URL);
+        const mensagens = await resposta.json();
+        renderizarMensagens(mensagens);
+        document.getElementById("sync-status").textContent = "ONLINE • SYNC 4s";
+      } catch (erro) {
+        document.getElementById("sync-status").textContent = "ERRO DE REDE";
+      }
+    }
+
+    function escaparHTML(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderizarMensagens(lista) {
+      const box = document.getElementById("messages-box");
+      const estavaNoFinal = box.scrollHeight - box.scrollTop <= box.clientHeight + 60;
+
+      box.innerHTML = "";
+
+      lista.forEach(item => {
+        const nickDecifrado = descriptografar(item.usuarioCripto, CHAVE_SALA);
+        const msgDecifrada = descriptografar(item.mensagemCripto, CHAVE_SALA);
+
+        const isDenunciada = item.statusDenuncia === "DENUNCIADA";
+        const card = document.createElement("div");
+        card.className = "msg-card" + (isDenunciada ? " denunciada" : "");
+
+        const autorExibicao = nickDecifrado !== null ? escaparHTML(nickDecifrado) : "[CHAVE INVÁLIDA]";
+        const textoExibicao = msgDecifrada !== null
+          ? escaparHTML(msgDecifrada)
+          : `<span style="color:#557755; font-size:0.8rem;">[MENSAGEM CRIPTOGRAFADA COM OUTRA CHAVE]</span>`;
+
+        card.innerHTML = `
+          <div class="msg-content">
+            <div class="msg-header">
+              <span class="msg-user">&gt; ${autorExibicao}</span> • ${escaparHTML(String(item.dataHora))}
+            </div>
+            <div class="msg-text">${textoExibicao}</div>
+          </div>
+          <button
+            type="button"
+            class="btn-denunciar"
+            onclick="denunciarMensagem(${item.linha}, this)"
+            ${isDenunciada ? "disabled" : ""}
+          >
+            ${isDenunciada ? "DENUNCIADA" : "DENUNCIAR"}
+          </button>
+        `;
+
+        box.appendChild(card);
+      });
+
+      if (estavaNoFinal || totalMensagensRenderizadas !== lista.length) {
+        box.scrollTop = box.scrollHeight;
+        totalMensagensRenderizadas = lista.length;
+      }
+    }
+
+    async function denunciarMensagem(numeroLinha, botao) {
+      botao.disabled = true;
+      botao.textContent = "ENVIANDO...";
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            acao: "denunciar",
+            linha: numeroLinha
+          })
+        });
+
+        botao.textContent = "DENUNCIADA";
+        mostrarAviso(`Alerta: Mensagem da linha ${numeroLinha} marcada como DENUNCIADA.`, "error");
+        carregarMensagens();
+      } catch (erro) {
+        botao.disabled = false;
+        botao.textContent = "DENUNCIAR";
+        mostrarAviso("Erro ao enviar denúncia.", "error");
+      }
+    }
+  </script>
+</body>
+</html>
