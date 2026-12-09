@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CYBER CHAT // SALA CRIPTOGRAFADA</title>
+  <style>
+    :root {
+      --bg-dark: #060906;
+      --bg-panel: #0d140d;
+      --neon-green: #00ff41;
+      --neon-dim: #008f11;
+      --neon-glow: rgba(0, 255, 65, 0.25);
+      --danger-red: #ff2a55;
+      --text-main: #d8ffd8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 15px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      background-color: var(--bg-panel);
+      border: 2px solid var(--neon-green);
+      box-shadow: 0 0 20px var(--neon-glow);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    header {
+      background-color: #030503;
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--neon-dim);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      color: var(--neon-green);
+      font-size: 1.2rem;
+      letter-spacing: 2px;
+      text-shadow: 0 0 8px var(--neon-glow);
+    }
+
+    .status-badge {
+      font-size: 0.75rem;
+      color: var(--neon-green);
+      border: 1px solid var(--neon-green);
+      padding: 3px 8px;
+      border-radius: 3px;
+    }
+
+    /* TELA DE LOGIN */
+    #login-screen {
+      padding: 35px 25px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      color: var(--neon-green);
+      font-size: 0.85rem;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+
+    input {
+      background-color: #040704;
+      border: 1px solid var(--neon-dim);
+      color: var(--neon-green);
+      padding: 12px;
+      font-size: 1rem;
+      border-radius: 4px;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    input:focus {
+      border-color: var(--neon-green);
+      box-shadow: 0 0 10px var(--neon-glow);
+    }
+
+    button {
+      background-color: transparent;
+      color: var(--neon-green);
+      border: 2px solid var(--neon-green);
+      padding: 12px 20px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      text-transform: uppercase;
+      border-radius: 4px;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background-color: var(--neon-green);
+      color: var(--bg-dark);
+      box-shadow: 0 0 15px var(--neon-green);
+    }
+
+    /* TELA DE CHAT */
+    #chat-screen {
+      display: none;
+      flex-direction: column;
+      height: 75vh;
+      max-height: 620px;
+    }
+
+    .chat-topbar {
+      background-color: #080d08;
+      padding: 8px 20px;
+      font-size: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #142614;
+    }
+
+    .btn-sair {
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      border-width: 1px;
+    }
+
+    #messages-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Scrollbar Gamer */
+    #messages-box::-webkit-scrollbar {
+      width: 6px;
+    }
+    #messages-box::-webkit-scrollbar-thumb {
+      background: var(--neon-dim);
+    }
+
+    .msg-card {
+      background-color: #070c07;
+      border-left: 3px solid var(--neon-green);
+      padding: 10px 12px;
+      border-radius: 0 4px 4px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .msg-card.denunciada {
+      border-left-color: var(--danger-red);
+      opacity: 0.7;
+    }
+
+    .msg-content {
+      word-break: break-word;
+      flex: 1;
+    }
+
+    .msg-header {
+      font-size: 0.75rem;
+      color: var(--neon-dim);
+      margin-bottom: 4px;
+    }
+
+    .msg-user {
+      color: var(--neon-green);
+      font-weight: bold;
+    }
+
+    .msg-text {
+      font-size: 0.95rem;
+      color: var(--text-main);
+    }
+
+    .btn-denunciar {
+      border: 1px solid var(--danger-red);
+      color: var(--danger-red);
+      padding: 4px 8px;
+      font-size: 0.7rem;
+      flex-shrink: 0;
+    }
+
+    .btn-denunciar:hover {
+      background-color: var(--danger-red);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(255, 42, 85, 0.5);
+    }
+
+    .btn-denunciar:disabled {
+      border-color: #555;
+      color: #777;
+      cursor: not-allowed;
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .chat-form {
+      display: flex;
+      gap: 10px;
+      padding: 15px;
+      background-color: #040704;
+      border-top: 1px solid var(--neon-dim);
+    }
+
+    .chat-form input {
+      flex: 1;
+    }
+
+    /* AVISOS NA TELA */
+    #alert-banner {
+      display: none;
+      padding: 10px 15px;
+      text-align: center;
+      font-size: 0.85rem;
+      font-weight: bold;
+    }
+    .alert-error {
+      background-color: rgba(255, 42, 85, 0.2);
+      color: #ff6b88;
+      border-bottom: 1px solid var(--danger-red);
+    }
+    .alert-info {
+      background-color: rgba(0, 255, 65, 0.15);
+      color: var(--neon-green);
+      border-bottom: 1px solid var(--neon-green);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <header>
+      <h1>&gt;_ NEXUS_CHAT // E2E</h1>
+      <span class="status-badge" id="sync-status">OFFLINE</span>
+    </header>
+
+    <div id="alert-banner"></div>
+
+    <!-- 1. TELA DE LOGIN -->
+    <div id="login-screen">
+      <div class="input-group">
+        <label for="nickname">Apelido do Jogador (Nick)</label>
+        <input type="text" id="nickname" placeholder="Ex: CyberNinja99" maxlength="20" autocomplete="off">
+      </div>
+      <div class="input-group">
+        <label for="room-key">Senha / Chave Secreta da Sala</label>
+        <input type="password" id="room-key" placeholder="Digite a chave compartilhada...">
+      </div>
+      <button onclick="entrarNaSala()">[ CONECTAR AO TERMINAL ]</button>
+    </div>
+
+    <!-- 2. TELA DE CHAT -->
+    <div id="chat-screen">
+      <div class="chat-topbar">
+        <span>JOGADOR: <strong id="display-nick" style="color: var(--neon-green);"></strong></span>
+        <button class="btn-sair" onclick="sairDaSala()">DESCONECTAR</button>
+      </div>
+
+      <div id="messages-box"></div>
+
+      <form class="chat-form" onsubmit="enviarMensagem(event)">
+        <input type="text" id="msg-input" placeholder="Digite sua mensagem criptografada..." maxlength="300" autocomplete="off">
+        <button type="submit">ENVIAR</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // COLE AQUI A URL DO SEU GOOGLE APPS SCRIPT (TERMINADA EM /exec)
+    // =========================================================================
+    const SCRIPT_URL = "COLE AQUI SUA URL/exec";
+
+    let jogadorAtual = "";
+    let chaveSala = "";
+    let intervaloAtualizacao = null;
+    let totalMensagensRenderizadas = -1;
+
+    // 3. LISTA DE PALAVRAS OFENSIVAS / XINGAMENTOS (FILTRO PT-BR)
+    const PALAVRAS_PROIBIDAS = [
+      "porra", "caralho", "puta", "puto", "merda", "bosta", "fdp",
+      "filho da puta", "arrombado", "arrombada", "cuzao", "cuzão",
+      "viado", "bicha", "desgraca", "desgraça", "corno", "otario",
+      "otário", "babaca", "idiota", "imbecil", "vagabundo", "vagabunda",
+      "piranha", "cacete", "pau no cu", "vai tomar no cu", "vtnc", "pqp"
+    ];
+
+    function mostrarAviso(texto, tipo = "info") {
+      const banner = document.getElementById("alert-banner");
+      banner.textContent = texto;
+      banner.className = tipo === "error" ? "alert-error" : "alert-info";
+      banner.style.display = "block";
+      setTimeout(() => {
+        banner.style.display = "none";
+      }, 4000);
+    }
+
+    // 5. CRIPTOGRAFIA XOR + BASE64 COM SUPORTE A UTF-8/ACENTOS
+    function criptografar(texto, chave) {
+      const bytesTexto = new TextEncoder().encode(texto);
+      const bytesChave = new TextEncoder().encode(chave);
+      const resultado = new Uint8Array(bytesTexto.length);
+
+      for (let i = 0; i < bytesTexto.length; i++) {
+        resultado[i] = bytesTexto[i] ^ bytesChave[i % bytesChave.length];
+      }
+
+      let binString = "";
+      for (let i = 0; i < resultado.length; i++) {
+        binString += String.fromCharCode(resultado[i]);
+      }
+      return btoa(binString);
+    }
+
+    function descriptografar(base64Str, chave) {
+      try {
+        const binString = atob(base64Str);
+        const bytesCifrados = new Uint8Array(binString.length);
+        for (let i = 0; i < binString.length; i++) {
+          bytesCifrados[i] = binString.charCodeAt(i);
+        }
+
+        const bytesChave = new TextEncoder().encode(chave);
+        const bytesOriginais = new Uint8Array(bytesCifrados.length);
+
+        for (let i = 0; i < bytesCifrados.length; i++) {
+          bytesOriginais[i] = bytesCifrados[i] ^ bytesChave[i % bytesChave.length];
+        }
+
+        return new TextDecoder("utf-8", { fatal: true }).decode(bytesOriginais);
+      } catch (e) {
+        return null; // Retorna null se a senha da sala for diferente
+      }
+    }
+
+    // CONTROLE DE SESSÃO / LOGIN
+    function entrarNaSala() {
+      const nick = document.getElementById("nickname").value.trim();
+      const chave = document.getElementById("room-key").value.trim();
+
+      if (!nick || !chave) {
+        mostrarAviso("Preencha o apelido e a senha secreta da sala!", "error");
+        return;
+      }
+
+      if (SCRIPT_URL.includes("COLE AQUI")) {
+        mostrarAviso("ERRO: Configure a SCRIPT_URL no código HTML primeiro!", "error");
+        return;
+      }
+
+      jogadorAtual = nick;
+      chaveSala = chave;
+
+      document.getElementById("display-nick").textContent = jogadorAtual;
+      document.getElementById("login-screen").style.display = "none";
+      document.getElementById("chat-screen").style.display = "flex";
+      document.getElementById("sync-status").textContent = "CONECTADO";
+
+      carregarMensagens();
+      // 2. ATUALIZAÇÃO AUTOMÁTICA A CADA 4 SEGUNDOS
+      intervaloAtualizacao = setInterval(carregarMensagens, 4000);
+    }
+
+    function sairDaSala() {
+      clearInterval(intervaloAtualizacao);
+      jogadorAtual = "";
+      chaveSala = "";
+      totalMensagensRenderizadas = -1;
+      document.getElementById("messages-box").innerHTML = "";
+      document.getElementById("chat-screen").style.display = "none";
+      document.getElementById("login-screen").style.display = "flex";
+      document.getElementById("sync-status").textContent = "OFFLINE";
+    }
+
+    // VERIFICADOR DE PALAVRAS OFENSIVAS
+    function contemOfensa(texto) {
+      const textoNormalizado = texto
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+
+      return PALAVRAS_PROIBIDAS.some(palavra => {
+        const palavraNorm = palavra.normalize("NFD").replace(/[\u0300-\u0
